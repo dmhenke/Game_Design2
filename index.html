@@ -296,7 +296,7 @@ if(HAS3D){
   scene.fog=new THREE.Fog(0x8fc3d9,45,140);
   G.hemi=new THREE.HemisphereLight(0xdff2ff,0x3a5a40,1.1);scene.add(G.hemi);
   G.sun=new THREE.DirectionalLight(0xfff1d6,1.5);G.sun.position.set(-40,60,-30);scene.add(G.sun);
-  G.lamp=new THREE.PointLight(0xffb45e,0,12,1.2);scene.add(G.lamp);
+  G.lamp=new THREE.PointLight(0xffb45e,0,12,1.5);scene.add(G.lamp);
   // terrain from the painted map
   const tex=new THREE.CanvasTexture(terr);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const tg=new THREE.PlaneGeometry(W,H,W*2,H*2);tg.rotateX(-Math.PI/2);tg.translate(W/2,0,H/2);
@@ -723,13 +723,16 @@ function draw(){
   const dk=di.dk;
   const myVis=!ship?40:dk>.5?(ship.lit?s.light:s.darkVis):s.dayVis;
   const seen=(x,y,lit)=>!ship||hyp(x-ship.x,y-ship.y)<(dk>.5?(lit?s.litVis:myVis):s.dayVis+20);
-  const sky=lerpC(0x8fc3d9,0x040a16,dk);scene.background=sky;scene.fog.color=sky;
-  const vis=ship?(ship.lit?s.light:s.darkVis):10;
-  scene.fog.near=cd*(1-dk*.4)+(1-dk)*30;scene.fog.far=cd+(1-dk)*120+dk*(vis*1.2+2);
-  G.hemi.intensity=1.1-dk*.95;G.sun.intensity=1.5-dk*1.45;G.hemi.color=lerpC(0xdff2ff,0x6d86b8,dk);
-  G.wmat.color=lerpC(0x1b6a8c,0x0b2236,dk);G.wtex.offset.set(tt*.01,tt*.006);
-  G.win.emissiveIntensity=dk*1.4;
-  G.lamp.intensity=(ship&&ship.lit&&!down?2.4:0)*(.35+dk);G.lamp.distance=s?s.light*1.8:10;if(ship)G.lamp.position.set(rx(ship.x),1.4,ship.y);
+  // night is moonlit, not black: fog closes in to your vision range, measured from the ship rather than the camera
+  const sky=lerpC(0x8fc3d9,0x13233f,dk);scene.background=sky;scene.fog.color=lerpC(0x8fc3d9,0x0f1c34,dk);
+  const camToShip=Math.hypot(cd,cd*.55+1.5);
+  const vis=ship?(ship.lit?s.light:s.darkVis+1.5):12;
+  scene.fog.near=camToShip+(1-dk)*45+dk*vis*.6;scene.fog.far=camToShip+(1-dk)*130+dk*(vis*1.6+6);
+  G.hemi.intensity=1.1-dk*.62;G.sun.intensity=1.5-dk*1.05;G.hemi.color=lerpC(0xdff2ff,0x8fa6d8,dk);G.hemi.groundColor=lerpC(0x3a5a40,0x1c2a3c,dk);
+  G.sun.color=lerpC(0xfff1d6,0xa9bfff,dk);
+  G.wmat.color=lerpC(0x1b6a8c,0x1a3d5e,dk);G.wmat.specular=lerpC(0x9fd4e8,0x8aa6d8,dk);G.wtex.offset.set(tt*.01,tt*.006);
+  G.win.emissiveIntensity=dk*1.6;
+  G.lamp.intensity=(ship&&ship.lit&&!down?40:0)*(.4+dk*.6);G.lamp.distance=s?s.light*2.2:10;if(ship)G.lamp.position.set(rx(ship.x),1.6,ship.y);
   // ports and villages
   for(const p of ports){const holder=[...peers.values()].find(q=>q.docked===p.id&&!q.sunk)||(st.menu?.port===p?{c:ship.c,name:'you'}:null);
     p.flagMat.color.set(holder?'hsl('+holder.c+',70%,58%)':PORT_TYPES[p.type].navy?'#2f5d9a':p.type==='haven'?'#151515':'#b23b2e');p.flag.rotation.y=Math.sin(tt*3+p.x)*.25;
