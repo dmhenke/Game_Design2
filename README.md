@@ -1,6 +1,6 @@
 # Last Lantern
 
-A persistent multiplayer pirate strategy game for up to 8 captains, played entirely on the keyboard.
+A persistent multiplayer pirate strategy game for up to 8 captains, played entirely on the keyboard, in an angled third-person 3D view (three.js).
 
 ## Controls
 | Key | Action |
@@ -14,7 +14,7 @@ A persistent multiplayer pirate strategy game for up to 8 captains, played entir
 | M / H | Chart / help |
 | N | Compass to the nearest port (press again to pick a port type) |
 | T | Chat with every captain |
-| + / - | Zoom |
+| + / - | Camera closer or farther |
 
 In port: W/S choose, Enter buy or build, B buy an upgrade outright, Backspace sell, P sell all plunder, Shift for x10, Tab to switch counters, Esc to cast off.
 
@@ -26,7 +26,8 @@ In port: W/S choose, Enter buy or build, B buy an upgrade outright, Backspace se
 - A sunk captain loses half their gold and all plunder into the wreck, then respawns at the nearest haven after 30 seconds.
 - Raid villages (hamlet, town, settlement) and NPC ships (merchant sloop, trade brig, navy frigate). Merchants carry rich cargo but sail in convoys with escort cutters (one per sloop, two per brig); attacking any ship of a convoy makes the whole convoy fire back. They restock over real time.
 - Any ship may attack any other anywhere. A ship docked at a port holds that port, and the harbor guns fire on whoever attacks it.
+- The sea wraps left to right: sail off the west edge and you appear on the east.
 - A shared 16-minute day and night cycle. At night vision shrinks to your lantern; a lit lantern shows rivals where you are.
 
 ## Running
-`index.html` is a single self-contained file. Shared saves and live multiplayer use the Claude artifact runtime (`db`, `room`, `user`). Opened anywhere else, it runs as a single-player game that saves to the browser.
+`index.html` is a single file. It loads three.js 0.158 from cdn.jsdelivr.net, so it needs an internet connection. Shared saves and live multiplayer use the Claude artifact runtime (`db`, `room`, `user`). Opened anywhere else, it runs as a single-player game that saves to the browser.
