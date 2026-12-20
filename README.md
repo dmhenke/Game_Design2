@@ -12,8 +12,11 @@ A persistent multiplayer pirate strategy game for up to 8 captains, played entir
 | F | Dock at a port or raid a village |
 | R | Patch the hull with 5 timber |
 | M / H | Chart / help |
+| N | Compass to the nearest port (press again to pick a port type) |
+| T | Chat with every captain |
+| + / - | Zoom |
 
-In port: W/S choose, Enter buy or build, B buy an upgrade outright, Backspace sell, Shift for x10, Tab to switch counters, Esc to cast off.
+In port: W/S choose, Enter buy or build, B buy an upgrade outright, Backspace sell, P sell all plunder, Shift for x10, Tab to switch counters, Esc to cast off.
 
 ## Rules in brief
 - Ports specialize in supplies (food, timber, shot, oil, plunder).
@@ -21,7 +24,7 @@ In port: W/S choose, Enter buy or build, B buy an upgrade outright, Backspace se
 - Ten upgrades with three levels each (hull, sails, guns, hold, quarters, lantern, copper sheathing, long guns, spyglass, galley). Shipyards and forts sell them finished; elsewhere you build them with timber and gold. Some are only offered at certain port types.
 - Sunk ships leave floating wreckage to salvage. Shallow water gives better odds (85% vs 45%) and 1.5x the loot. Wrecks drift away after 20 minutes.
 - A sunk captain loses half their gold and all plunder into the wreck, then respawns at the nearest haven after 30 seconds.
-- Raid villages (hamlet, town, settlement) and NPC ships (merchant sloop, trade brig, navy frigate). They restock over real time.
+- Raid villages (hamlet, town, settlement) and NPC ships (merchant sloop, trade brig, navy frigate). Merchants carry rich cargo but sail in convoys with escort cutters (one per sloop, two per brig); attacking any ship of a convoy makes the whole convoy fire back. They restock over real time.
 - Any ship may attack any other anywhere. A ship docked at a port holds that port, and the harbor guns fire on whoever attacks it.
 - A shared 16-minute day and night cycle. At night vision shrinks to your lantern; a lit lantern shows rivals where you are.
 

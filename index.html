@@ -15,6 +15,21 @@ html,body{margin:0;height:100%;background:#061722;color:var(--ink);font:15px/1.4
 h1,h2,h3{font-family:"Pirata One",Georgia,serif;font-weight:400;margin:0;line-height:1.05}
 .panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(3px)}
 #hud{top:10px;left:10px;width:236px}
+#hud .sec{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+#hud .pips i{display:inline-block;width:14px;height:8px;margin-left:3px;border-radius:2px;background:rgba(255,255,255,.15)}
+#hud .pips i.on{background:var(--ink)}
+.pill{font-size:12px;padding:0 6px;border-radius:9px;margin-left:4px;background:rgba(127,209,139,.2);color:#9fe3aa}
+.pill.wait{background:rgba(255,107,90,.18);color:#ffb0a6}
+#haul{left:50%;bottom:10px;transform:translateX(-50%);display:none;gap:4px;align-items:stretch;padding:8px 10px;max-width:calc(100vw - 20px)}
+#haul .c{display:flex;align-items:center;gap:8px;padding:2px 10px;border-right:1px solid var(--line)}
+#haul .c:last-child{border-right:0}
+#haul svg{width:22px;height:22px;flex:none}
+#haul b{display:block;font-size:20px;line-height:1.1}
+#haul small{display:block;color:var(--dim);font-size:12px;line-height:1.2;white-space:nowrap}
+#haul .warn b{color:var(--gold)}#haul .bad b{color:var(--red)}
+#haul .hold{min-width:120px}
+#haul .hold .bar{margin:4px 0 0;width:100%}
+@media(max-width:760px){#log{width:220px;bottom:150px}#haul .c{padding:2px 5px}#haul small{display:none}#haul svg{width:16px;height:16px}}
 #hud h2{font-size:24px;color:var(--gold)}
 #hud .cls{color:var(--dim);font-size:13px;margin-bottom:4px}
 #hud .row{display:flex;justify-content:space-between;gap:8px}
@@ -24,11 +39,13 @@ h1,h2,h3{font-family:"Pirata One",Georgia,serif;font-weight:400;margin:0;line-he
 #clock{top:10px;right:10px;text-align:right;min-width:180px}
 #clock b{font-family:"Pirata One",serif;font-size:22px;font-weight:400}
 #mini{position:fixed;right:10px;top:84px;border:1px solid var(--line);border-radius:8px;background:#061722}
-#keys{bottom:10px;left:10px;font-size:13px;color:var(--dim);max-width:calc(100vw - 320px)}
+#keys{top:10px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--dim);padding:5px 10px;max-width:calc(100vw - 520px);text-align:center}
+@media(max-width:900px){#keys{display:none}}
 kbd{font:700 12px "Alegreya Sans",sans-serif;color:var(--ink);background:rgba(255,255,255,.12);border-radius:4px;padding:1px 5px;margin-right:2px}
-#prompt{left:50%;bottom:64px;transform:translateX(-50%);display:none;font-size:17px;white-space:nowrap}
+#prompt{left:50%;bottom:96px;transform:translateX(-50%);display:none;font-size:17px;white-space:nowrap}
 #prompt b{color:var(--gold)}
-#log{position:fixed;right:10px;bottom:10px;width:300px;max-height:190px;overflow:hidden;font-size:13px;display:flex;flex-direction:column-reverse;gap:3px}
+#chat{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(520px,90vw);display:none;font:16px "Alegreya Sans",sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--gold);background:#06131c;color:var(--ink)}
+#log{position:fixed;right:10px;bottom:96px;width:300px;max-height:190px;overflow:hidden;font-size:13px;display:flex;flex-direction:column-reverse;gap:3px}
 #log div{background:var(--panel);border-radius:6px;padding:4px 8px;animation:fade 14s forwards}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#log div{animation:none}}
@@ -61,12 +78,14 @@ kbd{font:700 12px "Alegreya Sans",sans-serif;color:var(--ink);background:rgba(25
 <canvas id="game" tabindex="0" aria-label="Game map"></canvas>
 
 <div id="hud" class="panel" aria-live="polite"></div>
+<div id="haul" class="panel" aria-label="Haul"></div>
 <div id="clock" class="panel"></div>
 <canvas id="mini" width="180" height="130" aria-label="Minimap"></canvas>
 <div id="board" class="panel"><h3>Notorious captains</h3><div id="boardList">Sailing alone for now.</div></div>
 <div id="prompt" class="panel"></div>
 <div id="log"></div>
-<div id="keys" class="panel"><kbd>W</kbd><kbd>S</kbd> sails <kbd>A</kbd><kbd>D</kbd> steer <kbd>Q</kbd><kbd>E</kbd> fire left or right <kbd>L</kbd> lantern <kbd>F</kbd> dock or raid <kbd>R</kbd> repair <kbd>M</kbd> chart <kbd>H</kbd> help</div>
+<input id="chat" maxlength="120" autocomplete="off" placeholder="Say something to every captain, Enter to send, Esc to cancel" aria-label="Chat">
+<div id="keys" class="panel"><kbd>W</kbd><kbd>S</kbd> sails <kbd>A</kbd><kbd>D</kbd> steer <kbd>Q</kbd><kbd>E</kbd> fire left or right <kbd>L</kbd> lantern <kbd>F</kbd> dock or raid <kbd>R</kbd> repair <kbd>M</kbd> chart <kbd>N</kbd> compass <kbd>T</kbd> chat <kbd>+</kbd><kbd>-</kbd> zoom <kbd>H</kbd> help</div>
 
 <div id="start" class="menu" style="display:flex"><div class="box">
   <h1>Last Lantern</h1>
@@ -96,15 +115,19 @@ kbd{font:700 12px "Alegreya Sans",sans-serif;color:var(--ink);background:rgba(25
   <div class="opt"><span><kbd>F</kbd></span><span>Dock at a nearby port, or raid a nearby village</span></div>
   <div class="opt"><span><kbd>R</kbd></span><span>Patch the hull at sea with 5 timber</span></div>
   <div class="opt"><span><kbd>M</kbd> / <kbd>H</kbd></span><span>Chart or this help</span></div>
+  <div class="opt"><span><kbd>N</kbd></span><span>Compass: point to the nearest port of a kind (press again to cycle)</span></div>
+  <div class="opt"><span><kbd>T</kbd></span><span>Chat with every captain at sea</span></div>
+  <div class="opt"><span><kbd>+</kbd> / <kbd>-</kbd></span><span>Zoom in or out</span></div>
   <div class="foot">In port: <kbd>W</kbd><kbd>S</kbd> to choose, <kbd>A</kbd><kbd>D</kbd> or <kbd>Tab</kbd> to switch counters, <kbd>Enter</kbd> to buy or build, <kbd>B</kbd> to buy an upgrade outright, <kbd>Backspace</kbd> to sell, hold <kbd>Shift</kbd> for 10, <kbd>Esc</kbd> to cast off.<br><br>
-  Sunk ships leave wreckage. Sail over floating cargo to salvage it. Wrecks in shallow water (light blue) are more likely to stay afloat and hold more. A sunk captain respawns at the nearest haven after 30 seconds.<br><br>
+  Merchant sloops and trade brigs carry rich cargo but sail in convoys: attack any ship of a convoy and its escort cutters fire back. Sunk ships leave wreckage. Sail over floating cargo to salvage it. Wrecks in shallow water (light blue) are more likely to stay afloat and hold more. A sunk captain respawns at the nearest haven after 30 seconds.<br><br>
   Any ship may attack any other anywhere. A ship docked at a port holds that port: attack it there and the harbor guns fire back for a minute. Raiding raises infamy, and navy forts refuse infamous captains. Navy frigates fire on captains with 20+ infamy. Crew eat food every minute. Villages, sunk ships and wrecks change over real time, so the world keeps moving between visits.</div>
 </div></div>
 
 <script>
 {
 // ---------- constants ----------
-const W = 180, H = 130, T = 22, TS = 8;
+const W = 180, H = 130, TS = 8;
+let T = 22;
 const SEED = 7349, MAX_CAPTAINS = 8, RESPAWN_S = 30, WRECK_MIN = 20;
 const GOODS = ['food','timber','shot','oil','plunder'];
 const BASE = {food:3,timber:6,shot:4,oil:5,plunder:20};
@@ -141,8 +164,9 @@ const VILL = {
   l:{label:'Settlement',def:35,gold:400,food:50,timber:30,plunder:15,restock:90,inf:20}
 };
 const NPCT = {
-  s:{label:'Merchant sloop',hull:30,guns:1,speed:1.7,r:.6,size:1.1,masts:1,gold:40,plunder:4,food:10,shot:0,respawn:10,sail:'#efe2bd',body:'#7a5230',flag:'#d9a13b'},
-  m:{label:'Trade brig',hull:70,guns:3,speed:1.25,r:.8,size:1.45,masts:2,gold:120,plunder:10,food:15,shot:10,respawn:20,sail:'#e2cf9f',body:'#5e3c22',flag:'#3a8f5c'},
+  s:{label:'Merchant sloop',hull:30,guns:1,speed:1.7,r:.6,size:1.1,masts:1,gold:110,plunder:12,food:25,shot:0,timber:10,respawn:10,sail:'#efe2bd',body:'#7a5230',flag:'#d9a13b'},
+  m:{label:'Trade brig',hull:70,guns:3,speed:1.25,r:.8,size:1.45,masts:2,gold:300,plunder:26,food:35,shot:10,timber:18,respawn:20,sail:'#e2cf9f',body:'#5e3c22',flag:'#3a8f5c'},
+  e:{label:'Escort cutter',hull:50,guns:2,speed:0,r:.7,size:1.3,masts:1,gold:30,plunder:2,food:5,shot:12,timber:5,respawn:12,sail:'#dcdad2',body:'#3d2b1f',flag:'#9a2f2f'},
   l:{label:'Navy frigate',hull:160,guns:6,speed:.95,r:1.1,size:1.8,masts:3,gold:350,plunder:25,food:20,shot:25,respawn:40,sail:'#fbf8ef',body:'#283c5a',flag:'#2f5d9a'}
 };
 const DAY_MS = 16*60*1000, NIGHT_FRAC = 6/16;
@@ -203,7 +227,10 @@ const npcs=[];
   const cx=8+R()*(W-16),cy=8+R()*(H-16),r=6+R()*16;let ok=true;
   for(let k=0;k<32&&ok;k++){const a=k/32*Math.PI*2;if(tile[Math.floor(cy+Math.sin(a)*r)*W+Math.floor(cx+Math.cos(a)*r)]>1)ok=false}
   if(!ok)continue;const i=npcs.length,s=sizes[i];
-  npcs.push({id:'n'+i,size:s,cx,cy,r,a0:R()*Math.PI*2,dir:R()<.5?-1:1,x:0,y:0,h:0,hull:NPCT[s].hull,aggro:0,reload:0,trail:[]})}}
+  npcs.push({id:'n'+i,size:s,cx,cy,r,a0:R()*Math.PI*2,dir:R()<.5?-1:1,x:0,y:0,h:0,hull:NPCT[s].hull,aggro:0,reload:0,trail:[],group:'n'+i})}
+ // merchants sail in convoys: sloops with one escort, brigs with two
+ for(const n of npcs.slice()){if(n.size==='l')continue;const offs=n.size==='s'?[[-2.2,1.6*n.dir]]:[[-2.4,1.7],[-2.4,-1.7]];
+   offs.forEach((o,k)=>npcs.push({id:n.id+'e'+k,size:'e',lead:n,off:o,x:0,y:0,h:0,hull:NPCT.e.hull,aggro:0,reload:0,trail:[],group:n.group}))}}
 
 // trees and rocks for decoration
 const flora=[];
@@ -258,7 +285,8 @@ const UPG0=()=>Object.fromEntries(Object.keys(UPG).map(k=>[k,0]));
 function newShip(name){const sp=spawnNear(haven);return{v:2,name:name||'Captain',cls:'sloop',x:sp.x,y:sp.y,h:haven.sea||0,hull:60,crew:20,gold:150,
   cargo:{food:20,timber:5,shot:20,oil:8,plunder:0},up:UPG0(),infamy:0,lit:false,kills:0,raids:0,downUntil:0,c:Math.floor(Math.random()*360)}}
 let ship=null,pendingShip=null;
-const st={sail:0,speed:0,reloadL:0,reloadR:0,repairCd:0,foodT:0,oilT:0,infT:0,dirty:false,saveT:0,menu:null,presT:0,trailT:0};
+const NAV=[{label:'off'},{label:'port',t:null},{label:'pirate haven',t:'haven'},{label:'shipyard',t:'yard'},{label:'navy fort',t:'fort'},{label:'trading post',t:'market'},{label:'fishing harbor',t:'fishery'},{label:'lumber cove',t:'lumber'}];
+const st={nav:0,sail:0,speed:0,reloadL:0,reloadR:0,repairCd:0,foodT:0,oilT:0,infT:0,dirty:false,saveT:0,menu:null,presT:0,trailT:0};
 const trail=[];
 function stats(){const c=CLASSES[ship.cls]||CLASSES.sloop,u=ship.up;return{cls:c,
   maxHull:c.hull+40*u.hull,speed:c.speed*(1+.12*u.sails+.08*u.copper),guns:c.guns+2*u.guns,light:4+2*u.lantern,cap:c.cap+30*u.hold,maxCrew:c.crew+15*u.quarters,
@@ -278,7 +306,7 @@ function dayInfo(){const p=(Date.now()%DAY_MS)/DAY_MS,dusk=1-NIGHT_FRAC,night=p>
   return{night,dk,left:night?(1-p)*DAY_MS:(dusk-p)*DAY_MS}}
 
 // ---------- npc motion (driven by the shared clock, same on every screen) ----------
-function npcPos(n,t){const sp=NPCT[n.size].speed;const a=n.a0+n.dir*sp*t/n.r;
+function npcPos(n,t){if(n.lead){const p=npcPos(n.lead,t),c=Math.cos(p.h),si=Math.sin(p.h);return{x:p.x+c*n.off[0]-si*n.off[1],y:p.y+si*n.off[0]+c*n.off[1],h:p.h}}const sp=NPCT[n.size].speed;const a=n.a0+n.dir*sp*t/n.r;
   return{x:n.cx+Math.cos(a)*n.r,y:n.cy+Math.sin(a)*n.r,h:a+n.dir*Math.PI/2}}
 function npcAlive(n){const s=npcSunk[n.id];return !s||Date.now()-s>NPCT[n.size].respawn*60000}
 
@@ -320,6 +348,7 @@ async function connect(){
       room.on('hit',m=>{if(m.sameTab||!ship)return;const d=m.data||{};if(d.to===myPeer&&typeof d.dmg==='number'){const dmg=Math.min(12,Math.max(0,d.dmg));const pt=ports.find(x=>x.id===d.port);const who=peers.get(m.peer)?.name||'a rival captain';
         if(pt&&st.menu?.port===pt&&!st.warned){st.warned=1;setTimeout(()=>st.warned=0,8000);log(who+' attacks you in '+pt.name+'. The harbor guns answer for you.','#f2b84b')}
         boom(ship.x,ship.y);damage(dmg,who)}},()=>{});
+      room.on('chat',m=>{const d=m.data||{};if(typeof d.text!=='string')return;const who=m.sameTab?'You':String(d.name||'Captain').slice(0,20);log(who+': '+d.text.slice(0,120),'#9fd3ff')},()=>{});
       room.on('wreck',m=>{if(m.sameTab)return;const d=m.data||{};if(typeof d.id==='string'&&typeof d.x==='number'&&!wrecks[d.id])wrecks[d.id]={...cleanWreck(d),local:true}},()=>{});
       online=true;
     }
@@ -404,8 +433,9 @@ function raid(v){const V=VILL[v.size];const last=villRaid[v.id]||0;const frac=Ma
 function sinkNpc(n){const N=NPCT[n.size];npcSunk[n.id]=Date.now();n.hull=N.hull;sinkFx(n.x,n.y);
   if(db)db.doc('npc/'+n.id).set({sunkAt:Date.now()}).catch(()=>{});
   const gold=Math.floor(N.gold*.5);ship.gold+=gold;ship.kills++;ship.infamy+=n.size==='l'?15:6;
+  if(n.size!=='l'&&n.size!=='e'&&npcs.some(m=>m.lead===n&&npcAlive(m)))log('Her escorts swear revenge.','#ff6b5a');
   log('Sank a '+N.label.toLowerCase()+'. The purser takes '+gold+' gold from the captain\'s cabin.','#f2b84b');
-  makeWreck(n.x,n.y,{gold:N.gold*.5,plunder:N.plunder,food:N.food,shot:N.shot,timber:Math.floor(N.hull/10)},'The '+N.label.toLowerCase());
+  makeWreck(n.x,n.y,{gold:N.gold*.5,plunder:N.plunder,food:N.food,shot:N.shot,timber:N.timber??Math.floor(N.hull/10)},'The '+N.label.toLowerCase());
   saveShip(true)}
 
 // ---------- port ----------
@@ -436,7 +466,7 @@ function renderPort(){const port=st.menu.port,t=PORT_TYPES[port.type],box=$('por
   box.innerHTML='<h1>'+esc(port.name)+'</h1><div class="sub">'+esc(t.label)+'. '+esc(t.note)+'</div>'+
     '<div class="tabs">'+TABS.map((n,i)=>'<span class="'+(i===st.menu.tab?'on':'')+'">'+n+'</span>').join('')+'</div>'+
     opts.map((o,i)=>'<div class="opt '+(i===st.menu.sel?'sel ':'')+(o.no?'no':'')+'"><span><b>'+esc(o.label)+'</b><br><small>'+esc(o.info)+'</small></span><span class="p">'+esc(o.p)+'</span></div>').join('')+
-    '<div class="foot">Gold '+ship.gold+' · cargo '+load()+' of '+stats().cap+' · crew '+ship.crew+' · '+esc(CLASSES[ship.cls].name)+'<br><kbd>W</kbd><kbd>S</kbd> choose · <kbd>A</kbd><kbd>D</kbd> counter · <kbd>Enter</kbd> buy or build · <kbd>B</kbd> buy upgrade outright · <kbd>Backspace</kbd> sell · <kbd>Shift</kbd> ×10 · <kbd>Esc</kbd> cast off</div>';
+    '<div class="foot">Gold '+ship.gold+' · cargo '+load()+' of '+stats().cap+' · crew '+ship.crew+' · '+esc(CLASSES[ship.cls].name)+'<br><kbd>W</kbd><kbd>S</kbd> choose · <kbd>A</kbd><kbd>D</kbd> counter · <kbd>Enter</kbd> buy or build · <kbd>B</kbd> buy upgrade outright · <kbd>Backspace</kbd> sell · <kbd>P</kbd> sell all plunder · <kbd>Shift</kbd> ×10 · <kbd>Esc</kbd> cast off</div>';
   box.querySelector('.opt.sel')?.scrollIntoView({block:'nearest'})}
 function portAct(kind,shift){const port=st.menu.port,o=portOptions(port)[st.menu.sel];if(!o||(o.no&&kind!=='sell'))return;
   const n=shift?10:1,s=stats();
@@ -461,6 +491,7 @@ function closeMenus(){for(const id of['port','bigmap','help'])$(id).style.displa
 // ---------- input ----------
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(document.activeElement===$('chat')){if(e.key==='Enter'){e.preventDefault();const txt=$('chat').value.trim().slice(0,120);if(txt&&room){room.emit('chat',{text:txt,name:ship?.name||'Captain'}).catch(()=>log('Message not sent.'));}$('chat').style.display='none';cv.focus()}else if(e.key==='Escape'){$('chat').style.display='none';cv.focus()}return}
   if(!ship){if(e.key==='Enter'){e.preventDefault();begin()}return}
   if(isDown()){e.preventDefault();return}
   if(ship.downUntil&&!isDown()){if(e.key==='Enter'){e.preventDefault();respawn()}return}
@@ -473,6 +504,7 @@ addEventListener('keydown',e=>{
     else if(k==='enter')portAct('build',e.shiftKey);
     else if(k==='b')portAct('buy',e.shiftKey);
     else if(k==='backspace')portAct('sell',e.shiftKey);
+    else if(k==='p'){const q=ship.cargo.plunder;if(!q){log('No plunder to sell.');return}const g=q*sellPrice(st.menu.port,'plunder');ship.cargo.plunder=0;ship.gold+=g;st.dirty=true;log('Sold '+q+' plunder for '+g+' gold.','#f2b84b');renderPort()}
     return}
   if(st.menu){if(k==='escape'||k==='m'||k==='h'){e.preventDefault();closeMenus()}return}
   if(['w','a','s','d','q','e','l','f','r','m','h',' '].includes(k)||k.startsWith('arrow'))e.preventDefault();
@@ -486,6 +518,10 @@ addEventListener('keydown',e=>{
   else if(k==='f'){const p=nearest(ports,3);if(p){openPort(p);return}const v=nearest(villages,3);if(v){raid(v);return}log('Nothing close enough to dock at or raid.')}
   else if(k==='m'){st.menu={kind:'map'};drawBig();$('bigmap').style.display='flex'}
   else if(k==='h'){st.menu={kind:'help'};$('help').style.display='flex'}
+  else if(k==='='||k==='+'){T=Math.min(36,T+3)}
+  else if(k==='-'||k==='_'){T=Math.max(13,T-3)}
+  else if(k==='n'){st.nav=(st.nav+1)%NAV.length;log(st.nav?'Compass set to the nearest '+NAV[st.nav].label+'.':'Compass off.')}
+  else if(k==='t'){if(!room){log('Chat needs the shared sea.');return}const c=$('chat');c.style.display='block';c.value='';setTimeout(()=>c.focus(),0)}
 },true);
 addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -521,7 +557,7 @@ function update(dt){
   st.trailT+=dt;if(st.trailT>.12&&st.speed>.3){st.trailT=0;trail.push({x:ship.x-Math.cos(ship.h)*s.cls.size*.5,y:ship.y-Math.sin(ship.h)*s.cls.size*.5,t:now})}while(trail.length&&now-trail[0].t>2500)trail.shift();
   for(const k of['reloadL','reloadR','repairCd'])st[k]=Math.max(0,st[k]-dt);
   // upkeep
-  st.foodT+=dt;if(st.foodT>60){st.foodT=0;const need=Math.ceil(ship.crew/10*s.eat);
+  st.foodT+=dt;if(st.foodT>60){st.foodT=0;const need=Math.ceil(ship.crew/10*s.eat);if(ship.cargo.food>=need&&ship.cargo.food<need*4)log('Food runs low: about '+Math.floor(ship.cargo.food/need)+' minutes left.','#f2b84b');if(ship.lit&&ship.cargo.oil===2)log('Lantern oil runs low.','#f2b84b');
     if(ship.cargo.food>=need)ship.cargo.food-=need;else{ship.cargo.food=0;ship.crew=Math.max(1,ship.crew-2);log('The crew go hungry. Two sailors desert.','#ff6b5a')}st.dirty=true}
   if(ship.lit){st.oilT+=dt;if(st.oilT>40+15*ship.up.lantern){st.oilT=0;ship.cargo.oil--;if(ship.cargo.oil<=0){ship.cargo.oil=0;ship.lit=false;log('The lantern sputters out. No oil left.')}}}
   st.infT+=dt;if(st.infT>60){st.infT=0;ship.infamy=Math.max(0,ship.infamy-1)}
@@ -530,8 +566,8 @@ function update(dt){
   // npcs fight back
   for(const n of npcs){if(!n.alive)continue;const d=Math.hypot(n.x-ship.x,n.y-ship.y);n.reload=Math.max(0,n.reload-dt);
     const vis=di.night?(ship.lit?s.light*2.5:2.5):12;
-    const hostile=n.aggro>now||(n.size==='l'&&ship.infamy>=20);
-    if(hostile&&d<7&&d<vis&&n.reload<=0){n.reload=n.size==='s'?5:4;npcFire(n)}}
+    const hostile=n.aggro>now||(n.size==='l'&&ship.infamy>=20)||(n.size==='e'&&ship.infamy>=60);
+    if(hostile&&d<7&&d<vis&&n.reload<=0){n.reload=n.size==='s'?5:n.size==='e'?3.5:4;npcFire(n)}}
   // ports defend the captain docked there
   for(const pt of ports){if(!(portHostile[pt.id]>now))continue;portReload[pt.id]=Math.max(0,(portReload[pt.id]||0)-dt);
     const dx=ship.x-pt.x,dy=ship.y-pt.y,d=Math.hypot(dx,dy);
@@ -541,7 +577,7 @@ function update(dt){
   for(const b of shots){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     if(land(b.x,b.y)){b.life=0;continue}
     if(b.life<=0){splash(b.x,b.y);continue}
-    if(b.own==='me'){for(const n of npcs){if(!n.alive)continue;if(Math.hypot(n.x-b.x,n.y-b.y)<NPCT[n.size].r){b.life=0;boom(b.x,b.y);n.hull-=b.dmg;n.aggro=now+60000;if(n.hull<=0)sinkNpc(n);break}}
+    if(b.own==='me'){for(const n of npcs){if(!n.alive)continue;if(Math.hypot(n.x-b.x,n.y-b.y)<NPCT[n.size].r){b.life=0;boom(b.x,b.y);n.hull-=b.dmg;for(const m of npcs)if(m.group===n.group)m.aggro=now+90000;if(n.hull<=0)sinkNpc(n);break}}
       if(b.life>0)for(const[pid,p]of peers){if(p.sunk)continue;if(Math.hypot(p.x-b.x,p.y-b.y)<.45*CLASSES[p.cls].size){b.life=0;boom(b.x,b.y);if(room)room.emit('hit',{to:pid,dmg:b.dmg,port:p.docked||null}).catch(()=>{});
         const pt=p.docked&&ports.find(x=>x.id===p.docked);if(pt){if(!(portHostile[pt.id]>now))log(p.name+' holds '+pt.name+'. Its harbor guns turn on you!','#ff6b5a');portHostile[pt.id]=now+60000}break}}}
     else if(b.own==='npc'&&Math.hypot(ship.x-b.x,ship.y-b.y)<myR){b.life=0;boom(b.x,b.y);damage(b.dmg,b.src)}}
@@ -674,6 +710,11 @@ function draw(){
     for(const f of fx)if(f.k==='boom')hole(ox+f.x*T,oy+f.y*T,T*2,.8);
     ctx.imageSmoothingEnabled=true;ctx.drawImage(dark,0,0,dark.width,dark.height,0,0,VW,VH);
     if(ship?.lit&&!down){const g=ctx.createRadialGradient(VW/2,VH/2,0,VW/2,VH/2,s.light*T);g.addColorStop(0,'rgba(255,196,110,'+(.2*di.dk)+')');g.addColorStop(1,'rgba(255,196,110,0)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)}}
+  // compass to the nearest port of the chosen kind
+  if(ship&&st.nav&&!ship.downUntil){const want=NAV[st.nav].t;let best=null,bd=1e9;for(const p of ports){if(want&&p.type!==want)continue;const d=Math.hypot(p.x-ship.x,p.y-ship.y);if(d<bd){bd=d;best=p}}
+    if(best){const a=Math.atan2(best.y-ship.y,best.x-ship.x),rr=Math.min(VW,VH)*.3,cx2=VW/2+Math.cos(a)*rr,cy2=VH/2+Math.sin(a)*rr;
+      ctx.save();ctx.translate(cx2,cy2);ctx.rotate(a);ctx.fillStyle='rgba(242,184,75,.9)';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,-8);ctx.lineTo(-4,0);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.restore();
+      ctx.font='600 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(best.name+' · '+Math.round(bd)+' leagues',cx2+1,cy2+21);ctx.fillStyle='#f2b84b';ctx.fillText(best.name+' · '+Math.round(bd)+' leagues',cx2,cy2+20)}}
   // vignette
   const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
   hud(di);mini(di);prompt()
@@ -696,11 +737,33 @@ function hud(di){if(!ship)return;const s=stats();
   $('clock').innerHTML='<b>'+(di.night?'Night':'Day')+'</b><br><span class="k">'+(di.night?'dawn':'dusk')+' in '+mm+':'+String(ss).padStart(2,'0')+'</span>'+(online?'<br><span class="k">'+(peers.size+1)+' of '+MAX_CAPTAINS+' captains at sea</span>':'');
   const key=JSON.stringify([ship.hull|0,ship.crew,ship.gold,ship.cargo,ship.infamy|0,ship.lit,st.sail,st.reloadL>0,st.reloadR>0,ship.up,ship.cls]);if(key===hudKey)return;hudKey=key;
   const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const row=(k,v)=>'<div class="row"><span class="k">'+k+'</span><span>'+v+'</span></div>';
+  const bar=(f,col)=>'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,f*100))+'%;background:'+col+'"></i></div>';
+  const hf=ship.hull/s.maxHull,cf=ship.crew/s.maxCrew,inf=Math.floor(ship.infamy);
+  const volleys=Math.floor(ship.cargo.shot/s.guns);
   $('hud').innerHTML='<h2>'+esc(ship.name)+'</h2><div class="cls">'+esc(s.cls.name)+'</div>'+
-    '<div class="row"><span class="k">Hull</span><span>'+Math.max(0,ship.hull|0)+' / '+s.maxHull+'</span></div><div class="bar"><i style="width:'+Math.max(0,ship.hull/s.maxHull*100)+'%;background:'+(ship.hull<s.maxHull*.3?'#ff6b5a':'#7fd18b')+'"></i></div>'+
-    [['Sail',['Furled','Quarter','Half','Full'][st.sail]],['Crew',ship.crew+' / '+s.maxCrew],['Gold',ship.gold],['Guns',s.guns+' a side'+(st.reloadL>0||st.reloadR>0?' (loading)':'')],['Lantern',ship.lit?'lit':'dark'],['Infamy',Math.floor(ship.infamy)]].map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span>'+r[1]+'</span></div>').join('')+
-    '<div class="row" style="margin-top:6px"><span class="k">Hold</span><span>'+load()+' / '+s.cap+'</span></div>'+
-    GOODS.map(g=>'<div class="row"><span class="k">&nbsp;'+g+'</span><span>'+ship.cargo[g]+'</span></div>').join('')}
+    row('Hull',Math.max(0,ship.hull|0)+' / '+s.maxHull)+bar(hf,hf<.3?'#ff6b5a':hf<.6?'#f2b84b':'#7fd18b')+
+    row('Crew',ship.crew+' / '+s.maxCrew)+bar(cf,ship.crew<6?'#ff6b5a':'#8fb8e8')+
+    row('Sails',['Furled','Quarter','Half','Full'][st.sail]+' <span class="pips">'+[1,2,3].map(i=>'<i class="'+(st.sail>=i?'on':'')+'"></i>').join('')+'</span>')+
+    '<div class="sec">'+row('Guns',s.guns+' a side')+
+    row('Broadsides','L<span class="pill '+(st.reloadL>0?'wait':'')+'">'+(st.reloadL>0?'loading':'ready')+'</span> R<span class="pill '+(st.reloadR>0?'wait':'')+'">'+(st.reloadR>0?'loading':'ready')+'</span>')+
+    row('Shot',ship.cargo.shot+' <span class="k">('+volleys+' volley'+(volleys===1?'':'s')+')</span>')+'</div>'+
+    '<div class="sec">'+row('Lantern',ship.lit?'lit':'dark')+row('Infamy',inf+(inf>=40?' <span class="k">(forts refuse)</span>':''))+bar(inf/100,inf>=40?'#ff6b5a':'#f2b84b')+'</div>';
+  // the haul, along the bottom
+  const need=Math.max(1,Math.ceil(ship.crew/10*s.eat)),foodMin=Math.floor(ship.cargo.food/need),oilMin=Math.floor(ship.cargo.oil*(40+15*ship.up.lantern)/60);
+  const ic={gold:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f2b84b"/><circle cx="12" cy="12" r="6" fill="none" stroke="#a8761e" stroke-width="2"/></svg>',
+    plunder:'<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2" fill="#8a5a30"/><path d="M3 11a9 6 0 0 1 18 0z" fill="#a8703c"/><rect x="10" y="11" width="4" height="5" fill="#f2b84b"/></svg>',
+    food:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="8" ry="7" fill="#c98b4a"/><path d="M6 11c3-6 9-6 12 0" fill="#e3b06a"/></svg>',
+    timber:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="5" rx="2.5" fill="#9a6a3c"/><rect x="3" y="13" width="18" height="5" rx="2.5" fill="#7d5430"/><circle cx="19" cy="9.5" r="2" fill="#d8b27c"/><circle cx="19" cy="15.5" r="2" fill="#d8b27c"/></svg>',
+    oil:'<svg viewBox="0 0 24 24"><path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z" fill="#ffcf6e"/></svg>'};
+  const chip=(k,label,val,sub,cls)=>'<div class="c '+(cls||'')+'">'+ic[k]+'<span><b>'+val+'</b><small>'+label+(sub?' · '+sub:'')+'</small></span></div>';
+  const used=load(),lf=used/s.cap;
+  $('haul').innerHTML=chip('gold','Gold',ship.gold)+chip('plunder','Plunder',ship.cargo.plunder,ship.cargo.plunder?'sell at a haven':'')+
+    chip('food','Food',ship.cargo.food,foodMin+' min',foodMin<3?'bad':foodMin<6?'warn':'')+
+    chip('timber','Timber',ship.cargo.timber,Math.floor(ship.cargo.timber/5)+' repairs')+
+    chip('oil','Oil',ship.cargo.oil,oilMin+' min lit',oilMin<2?'bad':oilMin<4?'warn':'')+
+    '<div class="c hold"><span style="width:100%"><b>'+used+' / '+s.cap+'</b><small>Hold'+(used>=s.cap?' · full':'')+'</small>'+bar(lf,lf>=1?'#ff6b5a':lf>.85?'#f2b84b':'#7fd18b')+'</span></div>';
+  $('haul').style.display='flex'}
 function prompt(){const el=$('prompt');if(!ship||st.menu||ship.downUntil){el.style.display='none';return}
   const p=nearest(ports,3),v=!p&&nearest(villages,3);
   if(p){el.innerHTML='Press <b>F</b> to dock at '+p.name;el.style.display='block'}
