@@ -27,6 +27,7 @@ In port: W/S choose, Enter buy or build, B buy an upgrade outright, Backspace se
 - Raid villages (hamlet, town, settlement) and NPC ships (merchant sloop, trade brig, navy frigate). Merchants carry rich cargo but sail in convoys with escort cutters (one per sloop, two per brig); attacking any ship of a convoy makes the whole convoy fire back. They restock over real time.
 - Crew casualties are partly wounded. Wounded heal back to duty at 1 per minute; each ship's surgeon (hire up to 3 at taverns, 150g, one berth each) adds another, and docking at a friendly port (any pirate haven, or any port while infamy is under 20) triples the rate.
 - Merchants and their escorts sail port to port on seeded voyages, stopping 35 seconds at each port. Navy frigates patrol open water.
+- 20 pirate sloops (one per merchant) patrol and guard large home areas. Firing, raiding or fighting in their waters calls them after a 6 to 12 second delay; attacking one directly brings it at once. They chase for up to 90 seconds, give up if you flee far enough, and always drop a chest of gold when sunk.
 - Any ship may attack any other anywhere. A ship docked at a port holds that port, and the harbor guns fire on whoever attacks it.
 - The sea wraps left to right: sail off the west edge and you appear on the east.
 - A shared 16-minute day and night cycle. At night vision shrinks to your lantern; a lit lantern shows rivals where you are.

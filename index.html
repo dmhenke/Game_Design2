@@ -121,7 +121,7 @@ kbd{font:700 12px "Alegreya Sans",sans-serif;color:var(--ink);background:rgba(25
   <div class="opt"><span><kbd>T</kbd></span><span>Chat with every captain at sea</span></div>
   <div class="opt"><span><kbd>+</kbd> / <kbd>-</kbd></span><span>Zoom in or out</span></div>
   <div class="foot">In port: <kbd>W</kbd><kbd>S</kbd> to choose, <kbd>A</kbd><kbd>D</kbd> or <kbd>Tab</kbd> to switch counters, <kbd>Enter</kbd> to buy or build, <kbd>B</kbd> to buy an upgrade outright, <kbd>Backspace</kbd> to sell, hold <kbd>Shift</kbd> for 10, <kbd>Esc</kbd> to cast off.<br><br>
-  Merchant sloops and trade brigs carry rich cargo but sail in convoys: attack any ship of a convoy and its escort cutters fire back. Sunk ships leave wreckage. Sail over floating cargo to salvage it. Wrecks in shallow water (light blue) are more likely to stay afloat and hold more. A sunk captain respawns at the nearest haven after 30 seconds.<br><br>
+  Black-sailed pirate sloops guard large stretches of sea: fire a gun, raid or fight in their waters and, after a short delay, they come for you. Sunk pirates always drop a chest of gold. Merchant sloops and trade brigs carry rich cargo but sail in convoys: attack any ship of a convoy and its escort cutters fire back. Sunk ships leave wreckage. Sail over floating cargo to salvage it. Wrecks in shallow water (light blue) are more likely to stay afloat and hold more. A sunk captain respawns at the nearest haven after 30 seconds.<br><br>
   Any ship may attack any other anywhere. A ship docked at a port holds that port: attack it there and the harbor guns fire back for a minute. Raiding raises infamy, and navy forts refuse infamous captains. Navy frigates fire on captains with 20+ infamy. Crew eat food every minute. Some casualties are only wounded: they heal back to duty over time, faster with surgeons aboard (hire them at taverns) and three times faster while docked at a friendly port. Villages, sunk ships and wrecks change over real time, so the world keeps moving between visits.</div>
 </div></div>
 
@@ -170,6 +170,7 @@ const VILL = {
 const NPCT = {
   s:{label:'Merchant sloop',hull:30,guns:1,speed:1.7,r:.6,size:1.1,masts:1,gold:110,plunder:12,food:25,shot:0,timber:10,respawn:10,sail:'#efe2bd',body:'#7a5230',flag:'#d9a13b'},
   m:{label:'Trade brig',hull:70,guns:3,speed:1.25,r:.8,size:1.45,masts:2,gold:300,plunder:26,food:35,shot:10,timber:18,respawn:20,sail:'#e2cf9f',body:'#5e3c22',flag:'#3a8f5c'},
+  p:{label:'Pirate sloop',hull:55,guns:2,speed:1.5,r:.75,size:1.35,masts:1,gold:180,plunder:5,food:8,shot:10,timber:6,respawn:15,sail:'#2a2624',body:'#3a2418',flag:'#0d0d0d'},
   e:{label:'Escort cutter',hull:50,guns:2,speed:0,r:.7,size:1.3,masts:1,gold:30,plunder:2,food:5,shot:12,timber:5,respawn:12,sail:'#dcdad2',body:'#3d2b1f',flag:'#9a2f2f'},
   l:{label:'Navy frigate',hull:160,guns:6,speed:.95,r:1.1,size:1.8,masts:3,gold:350,plunder:25,food:20,shot:25,respawn:40,sail:'#fbf8ef',body:'#283c5a',flag:'#2f5d9a'}
 };
@@ -264,6 +265,12 @@ const npcs=[];
    // close the loop back to the first port so the itinerary repeats seamlessly
    const back=seaPath(cur,legs[0].from);if(back&&cur!==legs[0].from)legs.push({from:cur,to:legs[0].from,path:back,t:back.len/sp});
    let T0=0;for(const L of legs){L.start=T0;T0+=DWELL+L.t}n.route={legs,cycle:T0,off:r()*T0}})
+ // pirate sloops: one per merchant, each patrolling and guarding a large home area
+ {const pr=rng(SEED*53),want=npcs.filter(n=>n.size==='s'||n.size==='m').length;let k=0,tries=0;
+  while(k<want&&tries<60000){tries++;const cx=10+pr()*(W-20),cy=10+pr()*(H-20),r=5+pr()*8;let ok=true;
+   for(let q=0;q<24&&ok;q++){const a=q/24*Math.PI*2;if(land(cx+Math.cos(a)*r,cy+Math.sin(a)*r))ok=false}
+   if(!ok||npcs.some(n=>n.size==='p'&&hyp(n.cx-cx,n.cy-cy)<14))continue;
+   npcs.push({id:'q'+k,size:'p',cx,cy,r,zr:r+12,a0:pr()*Math.PI*2,dir:pr()<.5?-1:1,x:0,y:0,h:0,hull:NPCT.p.hull,aggro:0,reload:0,trail:[],group:'q'+k});k++}}
 }
 
 // trees and rocks for decoration
@@ -513,9 +520,9 @@ function sinkFx(x,y){for(let i=0;i<14;i++)fx.push({k:'smoke',x:x+(Math.random()-
 
 // ---------- wrecks ----------
 function cleanWreck(w){const n=k=>Math.max(0,Math.min(999,Math.floor(+w[k]||0)));return{x:+w.x,y:+w.y,gold:n('gold'),plunder:n('plunder'),food:n('food'),shot:n('shot'),timber:n('timber'),t:+w.t||0,taken:!!w.taken,deep:!!w.deep}}
-function makeWreck(x,y,loot,who){
+function makeWreck(x,y,loot,who,force){
   const sh=shallowAt(x,y),odds=sh?.85:.45;
-  if(Math.random()>odds){log((who||'The wreck')+' goes down in deep water. Nothing floats free.');return}
+  if(!force&&Math.random()>odds){log((who||'The wreck')+' goes down in deep water. Nothing floats free.');return}
   const k=sh?1.5:1,w={x,y,t:Date.now(),taken:false,deep:!sh};
   for(const g of['gold','plunder','food','shot','timber'])w[g]=Math.floor((loot[g]||0)*k*(.7+Math.random()*.5));
   if(!w.gold&&!w.plunder&&!w.food&&!w.shot&&!w.timber)return;
@@ -550,6 +557,7 @@ function fire(side){
   const s=stats(),cd=side<0?'reloadL':'reloadR';
   if(st[cd]>0||isDown())return;
   if(ship.cargo.shot<1){log('No shot left. Buy some in port.','#ff6b5a');return}
+  disturb(ship.x,ship.y);
   const n=Math.min(s.guns,ship.cargo.shot);ship.cargo.shot-=n;st[cd]=3;st.dirty=true;
   const px=Math.cos(ship.h+side*Math.PI/2),py=Math.sin(ship.h+side*Math.PI/2),fx_=Math.cos(ship.h),fy=Math.sin(ship.h),L=s.cls.size*.9;
   for(let i=0;i<n;i++){const off=(n===1?0:i/(n-1)-.5)*L;
@@ -561,7 +569,7 @@ function npcFire(n){const dx=wd(ship.x-n.x),dy=ship.y-n.y,d=Math.hypot(dx,dy);
 
 function nearest(list,r){let best=null,bd=r;for(const o of list){const d=hyp(o.x-ship.x,o.y-ship.y);if(d<bd){bd=d;best=o}}return best}
 
-function raid(v){const V=VILL[v.size];const last=villRaid[v.id]||0;const frac=Math.min(1,(Date.now()-last)/(V.restock*60000));
+function raid(v){disturb(v.x,v.y);const V=VILL[v.size];const last=villRaid[v.id]||0;const frac=Math.min(1,(Date.now()-last)/(V.restock*60000));
   if(frac<.15){log(v.name+' has nothing left to take. It recovers over the next '+Math.ceil(V.restock*(1-frac))+' minutes.');return}
   const s=stats(),power=ship.crew+s.guns,chance=power/(power+V.def*1.6);
   if(Math.random()<chance){
@@ -580,7 +588,8 @@ function sinkNpc(n){const N=NPCT[n.size];npcSunk[n.id]=Date.now();n.hull=N.hull;
   const gold=Math.floor(N.gold*.5);ship.gold+=gold;ship.kills++;ship.infamy+=n.size==='l'?15:6;
   if(n.size!=='l'&&n.size!=='e'&&npcs.some(m=>m.lead===n&&npcAlive(m)))log('Her escorts swear revenge.','#ff6b5a');
   log('Sank a '+N.label.toLowerCase()+'. The purser takes '+gold+' gold from the captain\'s cabin.','#f2b84b');
-  makeWreck(n.x,n.y,{gold:N.gold*.5,plunder:N.plunder,food:N.food,shot:N.shot,timber:N.timber??Math.floor(N.hull/10)},'The '+N.label.toLowerCase());
+  makeWreck(n.x,n.y,{gold:N.gold*.5,plunder:N.plunder,food:N.food,shot:N.shot,timber:N.timber??Math.floor(N.hull/10)},'The '+N.label.toLowerCase(),n.size==='p');
+  if(n.size==='p'){n.mode=null;n.alertAt=0;log('A chest of pirate gold bobs to the surface.','#f2b84b')}
   saveShip(true)}
 
 // ---------- port ----------
@@ -683,11 +692,30 @@ function begin(){
   if(ship.downUntil)showDown();
   log('Welcome aboard, '+nm+'. Press H for orders.');st.dirty=true;saveShip()}
 
+// ---------- pirate patrols ----------
+function startChase(n,now){if(n.mode!=='chase'){n.lx=n.x;n.ly=n.y;n.lh=n.h}n.mode='chase';n.chaseUntil=now+90000;n.aggro=now+90000}
+function disturb(x,y){if(!ship)return;const now=Date.now();let called=false;
+  for(const n of npcs){if(n.size!=='p'||!n.alive||hyp(x-n.cx,y-n.cy)>n.zr)continue;
+    if(n.mode==='chase'){n.chaseUntil=now+90000;n.aggro=now+90000}else if(!n.alertAt){n.alertAt=now+6000+Math.random()*6000;called=true}}
+  if(called&&now-(st.pirLog||0)>30000){st.pirLog=now;log('Lookouts spot black sails. The pirates who guard these waters are coming.','#ff6b5a')}}
+function pirateMove(n,p,dt,now){
+  let tx,ty,sp;
+  if(n.mode==='chase'){const lost=!ship||ship.downUntil||now>n.chaseUntil||hyp(ship.x-n.cx,ship.y-n.cy)>n.zr*1.8;
+    if(lost){n.mode='return'}else{const d=hyp(ship.x-n.lx,ship.y-n.ly);tx=n.lx+wd(ship.x-n.lx);ty=ship.y;sp=2.7;
+      if(d<4.5){const a=Math.atan2(ty-n.ly,tx-n.lx)+Math.PI/2;tx=n.lx+Math.cos(a)*3;ty=n.ly+Math.sin(a)*3;sp=2}}}
+  if(n.mode==='return'){tx=n.lx+wd(p.x-n.lx);ty=p.y;sp=2.4;if(Math.hypot(tx-n.lx,ty-n.ly)<1){n.mode=null;n.x=wrapX(p.x);n.y=p.y;n.h=p.h;return}}
+  const want=Math.atan2(ty-n.ly,tx-n.lx);let dh=Math.atan2(Math.sin(want-n.lh),Math.cos(want-n.lh));n.lh+=Math.max(-1.3*dt,Math.min(1.3*dt,dh));
+  for(const off of[0,.6,-.6,1.2,-1.2,2,-2]){const h=n.lh+off,nx=n.lx+Math.cos(h)*sp*dt,ny=n.ly+Math.sin(h)*sp*dt;
+    if(!land(nx,ny)&&!land(nx+Math.cos(h)*.8,ny+Math.sin(h)*.8)){n.lx=wrapX(nx);n.ly=ny;if(off)n.lh=h;break}}
+  n.x=n.lx;n.y=n.ly;n.h=n.lh}
+
 // ---------- update ----------
 let last=performance.now();
 function update(dt){
   const now=Date.now(),t=now/1000,di=dayInfo();
-  for(const n of npcs){const p=npcPos(n,t);n.x=wrapX(p.x);n.y=p.y;n.h=p.h;n.alive=npcAlive(n)}
+  for(const n of npcs){const p=npcPos(n,t);n.alive=npcAlive(n);
+    if(n.size==='p'){if(!n.alive)n.mode=null;if(n.alertAt&&now>=n.alertAt&&n.alive){n.alertAt=0;startChase(n,now)}if(n.mode){pirateMove(n,p,dt,now);continue}}
+    n.x=wrapX(p.x);n.y=p.y;n.h=p.h}
   for(const f of fx){f.life-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt}}fx=fx.filter(f=>{if(f.life>0)return true;if(f.spr)G.fx.remove(f.spr);return false});
   if(!ship)return;
   const s=stats();
@@ -716,8 +744,8 @@ function update(dt){
   // npcs fight back
   for(const n of npcs){if(!n.alive)continue;const d=hyp(n.x-ship.x,n.y-ship.y);n.reload=Math.max(0,n.reload-dt);
     const vis=di.night?(ship.lit?s.light*2.5:2.5):12;
-    const hostile=n.aggro>now||(n.size==='l'&&ship.infamy>=20)||(n.size==='e'&&ship.infamy>=60);
-    if(hostile&&d<7&&d<vis&&n.reload<=0){n.reload=n.size==='s'?5:n.size==='e'?3.5:4;npcFire(n)}}
+    const hostile=n.aggro>now||(n.size==='l'&&ship.infamy>=20)||(n.size==='e'&&ship.infamy>=60)||(n.size==='p'&&n.mode==='chase');
+    if(hostile&&d<7&&d<vis&&n.reload<=0){n.reload=n.size==='s'?5:n.size==='e'?3.5:n.size==='p'?3.8:4;npcFire(n)}}
   // ports defend the captain docked there
   for(const pt of ports){if(!(portHostile[pt.id]>now))continue;portReload[pt.id]=Math.max(0,(portReload[pt.id]||0)-dt);
     const dx=wd(ship.x-pt.x),dy=ship.y-pt.y,d=Math.hypot(dx,dy);
@@ -727,7 +755,7 @@ function update(dt){
   for(const b of shots){if(!b.max)b.max=b.life;b.x=wrapX(b.x+b.vx*dt);b.y+=b.vy*dt;b.life-=dt;
     if(land(b.x,b.y)){b.life=0;continue}
     if(b.life<=0){splash(b.x,b.y);continue}
-    if(b.own==='me'){for(const n of npcs){if(!n.alive)continue;if(hyp(n.x-b.x,n.y-b.y)<NPCT[n.size].r){b.life=0;boom(b.x,b.y);n.hull-=b.dmg;for(const m of npcs)if(m.group===n.group)m.aggro=now+90000;if(n.hull<=0)sinkNpc(n);break}}
+    if(b.own==='me'){for(const n of npcs){if(!n.alive)continue;if(hyp(n.x-b.x,n.y-b.y)<NPCT[n.size].r){b.life=0;boom(b.x,b.y);n.hull-=b.dmg;for(const m of npcs)if(m.group===n.group)m.aggro=now+90000;if(n.size==='p')startChase(n,now);disturb(n.x,n.y);if(n.hull<=0)sinkNpc(n);break}}
       if(b.life>0)for(const[pid,p]of peers){if(p.sunk)continue;if(hyp(p.x-b.x,p.y-b.y)<.45*CLASSES[p.cls].size){b.life=0;boom(b.x,b.y);if(room)room.emit('hit',{to:pid,dmg:b.dmg,port:p.docked||null}).catch(()=>{});
         const pt=p.docked&&ports.find(x=>x.id===p.docked);if(pt){if(!(portHostile[pt.id]>now))log(p.name+' holds '+pt.name+'. Its harbor guns turn on you!','#ff6b5a');portHostile[pt.id]=now+60000}break}}}
     else if(b.own==='npc'&&hyp(ship.x-b.x,ship.y-b.y)<myR){b.life=0;boom(b.x,b.y);damage(b.dmg,b.src)}}
@@ -841,6 +869,7 @@ const miniBase=document.createElement('canvas');miniBase.width=W;miniBase.height
 {const m=miniBase.getContext('2d');m.imageSmoothingEnabled=true;m.drawImage(terr,0,0,W,H);
  for(const p of ports){m.fillStyle='#f2b84b';m.fillRect(p.x-1.5,p.y-1.5,3,3)}for(const v of villages){m.fillStyle='#e0463a';m.fillRect(v.x-1,v.y-1,2,2)}}
 function mini(di){const m=$('mini').getContext('2d');m.drawImage(miniBase,0,0);if(di.dk>.5){m.fillStyle='rgba(3,8,22,.45)';m.fillRect(0,0,W,H)}
+  for(const n of npcs)if(n.size==='p'&&n.mode==='chase'&&n.alive){m.fillStyle='#ff4d3d';m.fillRect(n.x-1.5,n.y-1.5,3,3)}
   for(const p of peers.values()){if(!p.sunk&&(p.lit||di.dk<.5)){m.fillStyle='hsl('+p.c+' 80% 65%)';m.fillRect(p.dx-1.5,p.dy-1.5,3,3)}}
   for(const id in wrecks){const w=wrecks[id];if(!w.taken&&Date.now()-w.t<WRECK_MIN*60000){m.fillStyle='#f2d36b';m.fillRect(w.x-1,w.y-1,2,2)}}
   if(ship){m.fillStyle='#fff';m.strokeStyle='#000';m.beginPath();m.arc(ship.x,ship.y,2.5,0,7);m.fill();m.stroke()}}
